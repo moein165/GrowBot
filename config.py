@@ -1,0 +1,13 @@
+# Bot Token
+BOT_TOKEN = "8792328231:AAH-aAM2-70R6-7GxIw4z9YbXFnC1RmsH1A"
+
+# Telegram User ID مدیر اصلی
+OWNER_ID = 6160923997
+
+# Grow Settings
+MIN_GROW = 4
+MAX_GROW = 25
+
+# Cooldown
+MIN_COOLDOWN_HOURS = 8
+MAX_COOLDOWN_HOURS = 22
