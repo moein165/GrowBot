@@ -1,11 +1,26 @@
 import sqlite3
+from pathlib import Path
 
-conn = sqlite3.connect("data/growbot.db", check_same_thread=False)
+DB_DIR = Path("data")
+DB_DIR.mkdir(exist_ok=True)
+
+DB_PATH = DB_DIR / "growbot.db"
+
+conn = sqlite3.connect(DB_PATH, check_same_thread=False)
 cursor = conn.cursor()
 
 cursor.execute("""
-CREATE TABLE IF NOT EXISTS users (
-    user_id INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS groups (
+    chat_id INTEGER PRIMARY KEY,
+    group_name TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+""")
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS players (
+    chat_id INTEGER,
+    user_id INTEGER,
     username TEXT,
     size INTEGER DEFAULT 0,
     coins INTEGER DEFAULT 0,
@@ -13,33 +28,44 @@ CREATE TABLE IF NOT EXISTS users (
     wins INTEGER DEFAULT 0,
     losses INTEGER DEFAULT 0,
     last_grow TEXT,
-    next_grow TEXT
+    next_grow TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (chat_id, user_id)
 )
 """)
 
 conn.commit()
 
 
-def get_user(user_id, username):
-    cursor.execute("SELECT * FROM users WHERE user_id=?", (user_id,))
-    user = cursor.fetchone()
+def get_player(chat_id: int, user_id: int, username: str):
+    cursor.execute(
+        "SELECT * FROM players WHERE chat_id=? AND user_id=?",
+        (chat_id, user_id),
+    )
+    player = cursor.fetchone()
 
-    if not user:
+    if player is None:
         cursor.execute(
-            "INSERT INTO users (user_id, username) VALUES (?, ?)",
-            (user_id, username)
+            """
+            INSERT INTO players (chat_id, user_id, username)
+            VALUES (?, ?, ?)
+            """,
+            (chat_id, user_id, username),
         )
         conn.commit()
 
-        cursor.execute("SELECT * FROM users WHERE user_id=?", (user_id,))
-        user = cursor.fetchone()
+        cursor.execute(
+            "SELECT * FROM players WHERE chat_id=? AND user_id=?",
+            (chat_id, user_id),
+        )
+        player = cursor.fetchone()
 
-    return user
+    return player
 
 
-def update_user(user_id, size, last_grow, next_grow):
+def register_group(chat_id: int, group_name: str):
     cursor.execute(
-        "UPDATE users SET size=?, last_grow=?, next_grow=? WHERE user_id=?",
-        (size, last_grow, next_grow, user_id)
+        "INSERT OR IGNORE INTO groups(chat_id, group_name) VALUES (?, ?)",
+        (chat_id, group_name),
     )
     conn.commit()
